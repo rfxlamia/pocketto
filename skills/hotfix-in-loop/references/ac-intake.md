@@ -41,22 +41,23 @@ Show the full AC list with sources. After the user confirms:
    slice by layer ("all migrations", then "all endpoints"), because a layer chunk
    satisfies no AC on its own.
 2. **Hotfix-sized.** Brief plan ≤5 bullets, about 1–4 files. If larger, split again.
-3. **Covers ≥1 AC** and can be verified alone after its commit.
+3. **Verifiable alone** after its commit, and either **completes** ≥1 AC or
+   **advances** one (partial or enabling chunk).
 4. **Dependency-ordered.** A chunk never relies on a later chunk.
-5. **Enabling chunks** (a refactor needed by later ACs) are allowed. List the ACs
-   they unblock, and they still need verification (the suite stays green).
+5. **Enabling chunks** (a refactor needed by later ACs) are allowed. Record the ACs
+   they unblock under `Advances`; they still need their own check (suite green).
 
 ## Coverage Matrix
 
 Before leaving setup, show:
 
-| AC | Chunks |
-|----|--------|
-| AC1 | C1 |
-| AC2 | C2, C3 |
+| AC | Advanced by | Completed by |
+|----|-------------|--------------|
+| AC1 | — | C1 |
+| AC2 | C2 | C3 |
 
-Every AC needs ≥1 chunk. A chunk with no AC must be an enabling chunk with a stated
-reason. An uncovered AC blocks setup.
+Every AC needs exactly one completing chunk; only that chunk can turn it `PASS`.
+An AC with no completing chunk blocks setup.
 
 ## Off-Ramps
 

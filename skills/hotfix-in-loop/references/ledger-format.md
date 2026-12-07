@@ -4,20 +4,12 @@ The ledger is the loop's working state. It lets a fresh session resume without m
 and is the source for the issue progress comment. Load this in Phase 0 (create) and
 on Resume (reconcile).
 
-## Contents
-- [Location](#location) · [Template](#template) · [Status Values](#status-values)
-- [Update Rules](#update-rules) · [Issue Comment Sync](#issue-comment-sync) · [Resume Reconciliation](#resume-reconciliation)
-
----
-
 ## Location
 
 `docs/pocket/hotfix-loop/YYYY-MM-DD-issue-<N>-<slug>.md`
 
 Often gitignored: it is local working state. Do not force-add it. Commits, the PR
 body, and the optional issue comment are the durable record.
-
----
 
 ## Template
 
@@ -41,14 +33,15 @@ body, and the optional issue comment are the durable record.
 
 ## Chunks
 
-| # | Scope | ACs | Status | Commit |
-|---|-------|-----|--------|--------|
-| C1 | <vertical slice> | AC1 | DONE | <sha> |
-| C2 | <vertical slice> | AC2 | IN_PROGRESS | — |
-| C3 | <vertical slice> | AC3 | TODO | — |
+| # | Scope | Completes | Advances | Status | Commit |
+|---|-------|-----------|----------|--------|--------|
+| C1 | <vertical slice> | AC1 | — | DONE | <sha> |
+| C2 | <enabling refactor> | — | AC2 | IN_PROGRESS | — |
+| C3 | <vertical slice> | AC2, AC3 | — | TODO | — |
 
 ## Log
 
+- <date> C1 plan reviewed (APPROVED round 1): <plan bullets verbatim>.
 - <date> C1 DONE <sha>. Verify: `<command>` → <result excerpt>.
 - <date> C2 SPLIT → C2a, C2b (plan needed 7 bullets).
 - <date> New chunk C4 discovered while implementing C2 (session bug).
@@ -59,17 +52,10 @@ body, and the optional issue comment are the durable record.
 - A2 <date> AC5 amended. Original: "<old text>" → new: "<new text>" — user: "<quoted approval>".
 ```
 
----
-
 ## Status Values
 
-**AC:** `FAILING` (initial) → `PASS` (verified, with evidence) | `DEFERRED` (approved).
-A `PASS` reverts to `FAILING` if re-verification on HEAD fails.
-
-**Chunk:** `TODO` → `IN_PROGRESS` → `DONE` | `BLOCKED` | `SPLIT`.
-`SPLIT` chunks are never implemented; their children carry the work.
-
----
+- AC: `FAILING` → `PASS` (verified) | `DEFERRED` (approved). Failed re-verification → `FAILING`.
+- Chunk: `TODO` → `IN_PROGRESS` → `DONE` | `BLOCKED` | `SPLIT` (children carry the work).
 
 ## Update Rules
 
@@ -81,38 +67,19 @@ A `PASS` reverts to `FAILING` if re-verification on HEAD fails.
   `FAILING` unless existing evidence already meets the new text on the current HEAD.
 - Append to Log; do not edit past Log entries.
 
----
-
 ## Issue Comment Sync
 
 Only with `sync: on`, recorded after explicit user consent.
 
-**First post** (write the body to a temp file first):
-
 ```bash
-gh issue comment <N> --body-file <tmp-body.md>
+gh issue comment <N> --body-file <tmp-body.md>   # first post; store <id> from #issuecomment-<id>
+gh api -X PATCH "repos/{owner}/{repo}/issues/comments/<id>" -F body=@<tmp-body.md>   # every update
 ```
 
-The command prints the comment URL ending in `#issuecomment-<id>`. Store `<id>` in
-the ledger header.
-
-**Every later update** edits that same comment by id:
-
-```bash
-gh api -X PATCH "repos/{owner}/{repo}/issues/comments/<id>" -F body=@<tmp-body.md>
-```
-
-Do not use `--edit-last`. It edits your most recent comment on the issue, which may
-not be the progress comment.
-
-**Body**: the AC table and chunk table from the ledger, plus one line saying
-"Progress tracker — updated after each chunk". Use no `@` mentions and no closing
-keywords. Local file paths and evidence excerpts are fine. Secrets never go in.
-
-If a sync call fails, record it in Log, tell the user, and continue the loop.
-Sync is a mirror, not a gate.
-
----
+Never `--edit-last` (it may hit another comment). Body: the ledger's AC and chunk
+tables plus "Progress tracker — updated after each chunk". No `@` mentions, no
+closing keywords, no secrets. A failed sync is logged and reported; the loop
+continues (sync is a mirror, not a gate).
 
 ## Resume Reconciliation
 
@@ -123,7 +90,8 @@ Run before any implementation in a new session:
 3. `git log --oneline <baseline>..HEAD`. For each `DONE` commit:
    `git merge-base --is-ancestor <sha> HEAD`.
 4. `git diff` / `git diff --staged` for the `IN_PROGRESS` chunk. Does the
-   uncommitted work match its reviewed plan? If it diverges, re-run the `hotfix` review.
+   uncommitted work match its reviewed plan in the Log? If it diverges, or no
+   reviewed plan and verdict are logged, re-run the `hotfix` review.
 5. Run the full test suite.
 6. Re-read the issue (`gh issue view <N> --comments`) for AC changes since the freeze.
    Changes need user approval as an Amendment.

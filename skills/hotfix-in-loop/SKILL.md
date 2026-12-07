@@ -62,13 +62,17 @@ For the next `TODO` chunk, in order:
    - Escalate out of the loop only for architectural or contested requirements.
    - Implementation reveals work outside the chunk → record it as a **new chunk**
      in the ledger; never absorb it into the current one.
-3. **Verify the chunk's ACs** with real commands. Paste output, not a summary. Run the
-   project's full test suite too. A failure means the chunk is not done.
+   - Before implementing, log the reviewed plan verbatim and the review verdict in
+     the ledger. Resume compares against this record.
+3. **Verify the chunk** with real commands: its own check, plus the full statement
+   of every AC it completes. Paste output, not a summary. Run the project's full
+   test suite too. A failure means the chunk is not done.
 4. **Commit once** for the chunk: `<type>(<scope>): <summary> (refs #N)`. **Never** a
    closing keyword in any chunk commit — not even the last one. Closing keywords:
    close, closes, closed, fix, fixes, fixed, resolve, resolves, resolved.
-5. **Update the ledger**: chunk `DONE` + SHA; each covered AC `PASS` with evidence
-   (command, output excerpt, SHA).
+5. **Update the ledger**: chunk `DONE` + SHA. An AC turns `PASS` (with command,
+   output excerpt, SHA) only when its complete frozen statement is verified. ACs a
+   chunk only advances or unblocks stay `FAILING`.
 6. **Sync** (if `sync: on`): edit the one progress comment in place.
 7. **Checkpoint.** Report chunk result + AC coverage, then **stop and wait** for the
    user unless a batch run is authorized (see Pacing):
