@@ -25,8 +25,10 @@ What a valid brief plan looks like. Load this during Step 2 of quick-iteration.
 ## Format
 
 Write as a bulleted list. 3-5 bullets. No headers, no prose paragraphs.
-If you need more than 5 bullets, the task is too large for quick-iteration —
-escalate to pocket-grinding.
+If you need more than 5 bullets, the task is too large for one hotfix. Use
+`hotfix-in-loop` (requirements are clear, so split into chunks) or escalate to
+`pocket-grinding` (requirements unclear or architectural). Inside `hotfix-in-loop`,
+split the chunk instead of escalating.
 
 ---
 

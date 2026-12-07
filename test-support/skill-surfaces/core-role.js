@@ -141,3 +141,23 @@ test('Core role staging excludes Enterprise instructions and runs the neutral gr
     assertNeutralLifecycleAndHandoff(temp);
   }),
 );
+
+test('Core content exceptions exempt only GitHub CLI wording inside hotfix-in-loop', () =>
+  withTemporaryDirectory('core-content-exception-', (temp) => {
+    const write = (rel, text) => {
+      fs.mkdirSync(path.dirname(path.join(temp, rel)), { recursive: true });
+      fs.writeFileSync(path.join(temp, rel), text);
+    };
+    write('skills/hotfix-in-loop/SKILL.md', 'Run `gh issue view 12` to read the GitHub issue.\n');
+    write('skills/hotfix-in-loop/references/leak.md', 'Export GITHUB_TOKEN, then route it through create-pr in enterprise mode.\n');
+    write('skills/hotfix/SKILL.md', 'Run `gh issue view 12`.\n');
+
+    const { contentViolations } = scanMarkdown(temp, 'fixture');
+    assert.deepEqual(contentViolations.sort(), [
+      'fixture:skills/hotfix-in-loop/references/leak.md: GITHUB_TOKEN',
+      'fixture:skills/hotfix-in-loop/references/leak.md: create-pr',
+      'fixture:skills/hotfix-in-loop/references/leak.md: enterprise mode',
+      'fixture:skills/hotfix/SKILL.md: gh issue',
+    ]);
+  }),
+);

@@ -9,6 +9,7 @@ Fast, accurate iteration. Not cowboy coding. Not full pocket pipeline ceremony.
 
 **Use this when:** Small-to-medium changes where brainstorm → spec → plan → review is overkill.
 **Use pocket-grinding instead when:** New system, architectural decision, unclear/contested requirements, or work spanning many files/phases. (A small, clearly-specified feature addition — e.g. a zoom button or CSV export — stays here in `hotfix`; "it's a feature" alone is not a reason to escalate.)
+**Use hotfix-in-loop instead when:** The requirements are clear and need no architecture decision, but the issue is too big for one brief plan (it needs several hotfix-sized chunks). It runs this skill once per chunk until every acceptance criterion passes.
 
 ---
 
@@ -103,6 +104,7 @@ The brief plan scales in depth. The gates do not scale — they are always on.
 | Small UI change | 3-4 bullets | No |
 | Logic / behavior change | 4-5 bullets + edge cases | No |
 | New endpoint / component | 5 bullets minimum | Consider pocket-grinding |
+| Clear issue, several hotfix-sized parts | One brief plan per chunk | Yes → hotfix-in-loop |
 | Architectural / multi-system | Brief plan is insufficient | Yes → pocket pipeline |
 
 ---

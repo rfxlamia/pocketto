@@ -20,6 +20,7 @@ Trigger this skill when:
 Do NOT use for:
 - Trivial single-line fixes (typo, config value, rename)
 - Small, well-understood changes touching only **1–4 files** and resolvable in **1–2 requests** → use `hotfix` instead (Phase 1.5 surfaces this off-ramp mid-flow)
+- A clear issue with no architecture decision that is just too big for one hotfix → use `hotfix-in-loop` (one reviewed hotfix per chunk)
 - Work that already has an approved spec
 
 ## Operating Rules
@@ -91,7 +92,9 @@ If the user explicitly requested `pocket-grinding`, recommend `hotfix` briefly b
 **This gate is ADVISORY — non-blocking:**
 - If the user continues → proceed to Phase 2 without further friction (power users, or cases with hidden complexity).
 - If the user switches → invoke `hotfix` and stop the grinding flow here.
-- If the task is **above** the threshold → say nothing about hotfix; proceed silently to Phase 2.
+- If the task is **above** the threshold → say nothing about hotfix; proceed silently to Phase 2, unless the middle tier below applies.
+
+**Middle tier — `hotfix-in-loop`.** If none of the complexity signals are present (clear requirements, no architecture or contract change) and only the size signals fail (more files, or more than 1–2 requests), offer `hotfix-in-loop` the same way. It splits the issue into hotfix-sized chunks and runs one reviewed hotfix per chunk until every acceptance criterion passes. This offer is also advisory and is made once.
 
 This mirrors the existing `hotfix → pocket-grinding` off-ramp ("Use pocket-grinding instead when: new system, architectural decision, unclear/contested requirements, or work spanning many files/phases"), making the routing relationship **bidirectional**.
 

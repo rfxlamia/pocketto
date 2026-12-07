@@ -22,10 +22,10 @@ Coding agents are great at *writing* code and bad at *not skipping steps*. Pocke
 - **Delegate with contracts.** Every subagent gets a "Pocket Packet" — objective, verification, stop conditions. No packet, no spawn.
 - **Gate before done.** Reviews and a hard close step keep finished work from rotting in `IN_PROGRESS` limbo.
 
-15 skills across a local-first Core and an optional Enterprise adapter. Use Core for the full pipeline or standalone skills without GitHub access. If your team opts in, Enterprise consumes Core's durable lifecycle events and owns GitHub reconciliation; Core itself does not call `gh`. Core does not perform remote synchronization. Learning? Opt into [Pocket Education](#pocket-education-opt-in) and the agent becomes a repository-aware mentor — you write the code, it teaches, reviews, and guides.
+16 skills across a local-first Core and an optional Enterprise adapter. Use Core for the full pipeline or standalone skills without GitHub access. If your team opts in, Enterprise consumes Core's durable lifecycle events and owns GitHub reconciliation; Core itself does not call `gh`. Core does not perform remote synchronization. The one exception is the standalone `hotfix-in-loop` skill: with the user's consent for each step, its agent may read the issue, edit one progress comment, and open the PR, and the skill also works fully without `gh`. Learning? Opt into [Pocket Education](#pocket-education-opt-in) and the agent becomes a repository-aware mentor — you write the code, it teaches, reviews, and guides.
 
 <p align="center">
-  <img src="assets/pipeline.svg" alt="The Pocket pipeline: pitching → grinding → planning → structuring → development (in-loop audit + phase-level pass) → closing, plus standalone skills (pocket-help, pocket-init, bug-hunting, hotfix, brand-design, structured-research, validate-plan, create-pr, pocket-education)" width="100%">
+  <img src="assets/pipeline.svg" alt="The Pocket pipeline: pitching → grinding → planning → structuring → development (in-loop audit + phase-level pass) → closing, plus standalone skills (pocket-help, pocket-init, bug-hunting, hotfix, hotfix-in-loop, brand-design, structured-research, validate-plan, create-pr, pocket-education)" width="100%">
 </p>
 
 ## Install
@@ -67,7 +67,7 @@ pi install npm:pocketto-pi
 
 ### Release surfaces
 
-Version `4.2.2` is built from the explicit `surfaces.json` manifest. It defines exactly four role names:
+Version `4.2.3` is built from the explicit `surfaces.json` manifest. It defines exactly four role names:
 
 | Role | Host | Contents |
 |------|------|----------|
@@ -114,9 +114,10 @@ Or just fix something:
 ```bash
 /pocketto:bug-hunting   "checkout total is off by one cent"
 /pocketto:hotfix        "bump the rate-limit window to 60s"
+/pocketto:hotfix-in-loop "#142"   # issue too big for one hotfix → one reviewed hotfix per chunk
 ```
 
-## The 15 skills
+## The 16 skills
 
 ### Pipeline (chained)
 
@@ -142,6 +143,7 @@ Lighter, single-purpose, no pipeline. Reach for these for everyday work.
 | `pocket-education` | Learn by doing: you implement, the agent teaches, reviews, and guides (education mode) |
 | `bug-hunting` | Fix a bug, debug a failure, audit code for hidden bugs |
 | `hotfix` | Small-to-medium change where the full pipeline is overkill |
+| `hotfix-in-loop` | Clear GitHub issue too big for one hotfix: one reviewed hotfix per chunk until every acceptance criterion passes |
 | `brand-design` | Design system, creative brief, brand identity, UI tokens |
 | `structured-research` | Validate an explicit assumption before it enters planning |
 | `validate-plan` | Review plans against DRY, YAGNI, TDD, and codebase context |
@@ -176,6 +178,9 @@ Lighter, single-purpose, no pipeline. Reach for these for everyday work.
 **`hotfix`** — Fast iteration for small-to-medium changes. Enforces brief-plan + subagent-review gates before implementation — accuracy without full pipeline ceremony.
 *Trigger:* "quick fix", "small change", "just update X".
 
+**`hotfix-in-loop`** — Delivers a clear GitHub issue that is too large for one safe hotfix as a loop of hotfixes. Freezes the issue's acceptance criteria, splits them into vertical-slice chunks, runs the full `hotfix` flow per chunk (independent plan review, verification, one `refs #N` commit), tracks evidence in a local ledger with an optional in-place issue progress comment, and writes `Closes #N` only after every criterion is re-verified on the final HEAD and independently audited. Every GitHub read or write it makes is optional and user-consented, and the Pocket CLI never calls `gh`.
+*Trigger:* "hotfix-in-loop", "chunked hotfix", "too big for one hotfix", "hotfix this issue chunk by chunk".
+
 **`brand-design`** — Brand-aware design system generator that acts as Head of Brand. Translates abstract brand language into a mathematically-validated, implementation-ready design system, writes `creative-brief.md` as the source of truth for all UI/UX, and can compile it to framework tokens (Tailwind v4 `@theme`, v3 preset, or plain CSS custom properties).
 *Trigger:* "brand-design", "design system", "creative brief", "brand identity", "set up UI tokens", "export design tokens".
 *Deliverables:* `docs/pocket/rule/creative-brief.md`, `creative-brief-preview.html`, `.claude/rules/brand-design.md`, optional generated token file (`brand.theme.css` / `tailwind.brand.preset.js` / `tokens.css`).
@@ -201,7 +206,7 @@ Lighter, single-purpose, no pipeline. Reach for these for everyday work.
 
 ## Pocket Enterprise (optional)
 
-Core works locally with no GitHub credentials, remote, or Enterprise installation. It commits lifecycle state and neutral events first; Core does not call `gh`, does not create issues or PRs, does not update issues or PRs, does not merge pull requests, and does not close issues. Pocket Enterprise is a separately installed, opt-in adapter that consumes those events and owns all remote reconciliation. Missing or incompatible Enterprise never blocks Core work; events remain durable for later replay.
+Core works locally with no GitHub credentials, remote, or Enterprise installation. It commits lifecycle state and neutral events first; Core does not call `gh`, does not create issues or PRs, does not update issues or PRs, does not merge pull requests, and does not close issues. The one exception is the standalone `hotfix-in-loop` skill: with the user's consent for each step, its agent may read the issue, edit one progress comment, and open the PR, and the skill also works fully without `gh`. Pocket Enterprise is a separately installed, opt-in adapter that consumes those events and owns all remote reconciliation. Missing or incompatible Enterprise never blocks Core work; events remain durable for later replay.
 
 Enterprise requires its matching Core role and a successful, fail-closed preflight before any GitHub operation. Consent is explicit. The adapter reconciles the approved-spec issue, an existing phase PR, and the final issue tasklist using stable markers and Enterprise-owned metadata. It never auto-creates a PR, merges a PR, or closes an issue. `create-pr` is a separate, user-triggered recorder; merge and issue closure remain human-controlled.
 
@@ -330,7 +335,7 @@ The cross-platform Node CLI requires Node.js ≥ 18. Core commands work locally.
 
 For progressed v3 plans refused by migration (`PIN_V3_REQUIRED`), pin the compatible v3 CLI with `npx -y pocketto-pi@3.1.3` and finish the plan under v3.
 
-Lifecycle CLI flags above use `CONTRACT=3`; distribution version `4.2.2`, `PIPELINE=5`, `LIFECYCLE_SCHEMA=2`, `ADAPTER_CONTRACT=2`, and `SURFACE_MANIFEST=1` are independently versioned. State flow remains `WAITING` → `REVIEW` → `DONE` | `BLOCKED`. Core lifecycle events contain artifact references and opaque proof references, never GitHub IDs or credentials.
+Lifecycle CLI flags above use `CONTRACT=3`; distribution version `4.2.3`, `PIPELINE=5`, `LIFECYCLE_SCHEMA=2`, `ADAPTER_CONTRACT=2`, and `SURFACE_MANIFEST=1` are independently versioned. State flow remains `WAITING` → `REVIEW` → `DONE` | `BLOCKED`. Core lifecycle events contain artifact references and opaque proof references, never GitHub IDs or credentials.
 
 ## Changelog
 

@@ -15,14 +15,35 @@ const FORBIDDEN_CORE_PATHS = [
   'skills/pocket-enterprise/',
   'skills/pocket-development/references/enterprise-reporting.md',
 ];
+const CORE_GH_CLI_CONTENT = /\bgh\s+(?:issue|pr|api|auth|repo|label)\b/i;
+const CORE_GITHUB_ISSUE_PR_CONTENT = /\bGitHub\s+(?:issue|issues|pull request|pull requests|PRs?)\b/i;
 const FORBIDDEN_CORE_CONTENT = [
-  /\bgh\s+(?:issue|pr|api|auth|repo|label)\b/i,
-  /\bGitHub\s+(?:issue|issues|pull request|pull requests|PRs?)\b/i,
+  CORE_GH_CLI_CONTENT,
+  CORE_GITHUB_ISSUE_PR_CONTENT,
   /Pocket Enterprise|enterprise mode|Enterprise is opt-in/i,
   /\b(?:GITHUB|GH)_(?:TOKEN|KEY|SECRET)\b|github_pat_|ghp_[A-Za-z0-9]/,
   /\.pocket-meta\.json|\.github\//,
   /git\s+remote\s+get-url|create-pr|enterprise-reporting\.md/,
 ];
+// Narrow, deliberate exceptions to FORBIDDEN_CORE_CONTENT. hotfix-in-loop is a
+// Core skill whose agent may read the issue, edit one progress comment, and open
+// the PR via `gh` -- each step optional and user-consented; the Pocket CLI itself
+// never calls `gh`. Only the GitHub CLI / GitHub issue-PR wording is exempt:
+// Enterprise wording, create-pr, credentials, and Enterprise metadata stay
+// forbidden in this skill too.
+const CORE_CONTENT_EXCEPTIONS = [
+  {
+    prefix: 'skills/hotfix-in-loop/',
+    patterns: [CORE_GH_CLI_CONTENT, CORE_GITHUB_ISSUE_PR_CONTENT],
+  },
+];
+
+function isCoreContentException(rel, pattern) {
+  return CORE_CONTENT_EXCEPTIONS.some(
+    (exception) => rel.startsWith(exception.prefix) && exception.patterns.includes(pattern),
+  );
+}
+
 const IGNORED_ARCHIVE_SOURCE_NAMES = new Set([
   '.DS_Store',
   'Thumbs.db',
@@ -78,6 +99,7 @@ function scanMarkdown(
   for (const { file, rel } of markdown) {
     const text = fs.readFileSync(file, 'utf8');
     for (const forbidden of forbiddenContent) {
+      if (isCoreContentException(rel, forbidden)) continue;
       const match = text.match(forbidden);
       if (match) contentViolations.push(`${roleName}:${rel}: ${match[0]}`);
     }
@@ -224,6 +246,7 @@ function inspectRoleArchive(
     const sourceRel = path.posix.join(path.posix.dirname(archiveRel), entry);
     const text = execFileSync('unzip', ['-p', archive, entry], { encoding: 'utf8' });
     for (const forbidden of forbiddenContent) {
+      if (isCoreContentException(sourceRel, forbidden)) continue;
       if (forbidden.test(text)) issues.push(`${archiveRel}:${entry}: forbidden content ${forbidden}`);
     }
     for (const citation of text.match(CITATION_RE) || []) {
@@ -238,6 +261,7 @@ function inspectRoleArchive(
 
 module.exports = {
   CITATION_RE,
+  CORE_CONTENT_EXCEPTIONS,
   FORBIDDEN_CORE_CONTENT,
   FORBIDDEN_CORE_PATHS,
   ROOT,
@@ -246,6 +270,7 @@ module.exports = {
   expandManifestIncludes,
   findForbiddenPaths,
   inspectRoleArchive,
+  isCoreContentException,
   posixPath,
   readSurfaceManifest,
   resolveCitation,
