@@ -120,11 +120,11 @@ function assertManifestRoles(readme) {
 
 function assertReleaseIdentifiers(releaseDocs) {
 	for (const [label, pattern] of [
-		["active README release version 4.2.2", /Version `4\.2\.2` is built from/],
-		["llms.txt release version 4.2.2", /Pocketto `4\.2\.2` provides/],
-		["create-pr package version 4.2.2", /Package `4\.2\.2` uses/],
-		["Enterprise skill package version 4.2.2", /package `4\.2\.2`, CLI/],
-		["lifecycle contract package version 4.2.2", /Package `4\.2\.2` ships/],
+		["active README release version 4.2.3", /Version `4\.2\.3` is built from/],
+		["llms.txt release version 4.2.3", /Pocketto `4\.2\.3` provides/],
+		["create-pr package version 4.2.3", /Package `4\.2\.3` uses/],
+		["Enterprise skill package version 4.2.3", /package `4\.2\.3`, CLI/],
+		["lifecycle contract package version 4.2.3", /Package `4\.2\.3` ships/],
 		["CLI CONTRACT=3", /\bCONTRACT\s*=\s*3\b/],
 		["PIPELINE=5", /\bPIPELINE\s*=\s*5\b/],
 		["LIFECYCLE_SCHEMA=2", /\bLIFECYCLE_SCHEMA\s*=\s*2\b/],

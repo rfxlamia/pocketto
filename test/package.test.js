@@ -44,6 +44,7 @@ const STANDALONE_DIAGRAM_LABELS = [
 	"pocket-init",
 	"bug-hunting",
 	"hotfix",
+	"hotfix-in-loop",
 	"brand-design",
 	"structured-research",
 	"validate-plan",
@@ -144,7 +145,7 @@ test("pipeline diagram inventory stays aligned across published assets", () => {
 	assert.deepEqual(svgLabels, [...ALL_DIAGRAM_LABELS].sort(), "SVG skill inventory differs");
 	assert.match(
 		svg,
-		/>15 skills · install across compatible AI agents<\/text>/,
+		/>16 skills · install across compatible AI agents<\/text>/,
 		"SVG agent installation caption must match",
 	);
 
@@ -162,7 +163,7 @@ test("pipeline diagram inventory stays aligned across published assets", () => {
 	assert.ok(
 		activeElements.some(
 		(element) => element.type === "text" &&
-				element.text === "15 skills — install across compatible AI agents",
+				element.text === "16 skills — install across compatible AI agents",
 		),
 		"Excalidraw agent installation caption must match",
 	);

@@ -20,7 +20,7 @@ Each stage produces an artifact (pitch doc → spec → execution plan → task 
 | Role | Skills | Use for |
 |------|--------|---------|
 | **Chained workflow** | `pocket-pitching` · `pocket-grinding` · `pocket-planning` · `pocket-structuring` · `pocket-development` · `pocket-closing` | Features and non-trivial work that benefit from reviewed handoffs between stages. |
-| **Standalone workflow** | `bug-hunting` · `hotfix` · `brand-design` · `structured-research` · `pocket-help` · `pocket-init` · `pocket-education` | Focused work, onboarding, or guidance that does not need the full pipeline. |
+| **Standalone workflow** | `bug-hunting` · `hotfix` · `hotfix-in-loop` · `brand-design` · `structured-research` · `pocket-help` · `pocket-init` · `pocket-education` | Focused work, onboarding, or guidance that does not need the full pipeline. |
 | **Optional adapter** | `pocket-enterprise` | Remote lifecycle synchronization, only when the user explicitly enables Enterprise. |
 
 The `pocket-*` prefix identifies Pocket-owned skills; it does not mean every one is a pipeline stage. `pocket-help`, `pocket-init`, and `pocket-education` are standalone helpers, while `pocket-enterprise` is an optional adapter.
@@ -37,6 +37,7 @@ The `pocket-*` prefix identifies Pocket-owned skills; it does not mean every one
 | Phase-level pass complete — reconcile and close | `pocket-closing` | chained |
 | A bug, a failure, or "audit this code" | `bug-hunting` | standalone |
 | Small-to-medium change, full pipeline is overkill | `hotfix` | standalone |
+| Clear issue, too big for one hotfix, full pipeline still overkill | `hotfix-in-loop` | standalone |
 | Design system / brand identity / UI tokens | `brand-design` | standalone |
 | An assumption to validate before planning | `structured-research` | standalone |
 | New to Pocket or unsure which skill fits | `pocket-help` | standalone |
@@ -48,6 +49,7 @@ The `pocket-*` prefix identifies Pocket-owned skills; it does not mean every one
 - Don't know if the problem is well-formed? → `pocket-pitching`.
 - Problem is clear but needs a real feature plan? → `pocket-grinding`.
 - It's a quick, well-understood change? → `hotfix`.
+- Clear issue, but too big to hotfix safely in one go? → `hotfix-in-loop`.
 - Something is broken? → `bug-hunting`.
 - Holding an unverified assumption? → `structured-research`.
 - Already have an approved spec? → `pocket-planning`.
@@ -104,6 +106,7 @@ Use the full pipeline when work has high ambiguity, spans many steps, needs BDD/
 For smaller work, choose a focused skill:
 - known bug or failure → `bug-hunting`
 - small-to-medium change → `hotfix`
+- clear issue too big for one hotfix → `hotfix-in-loop`
 - design system or UI tokens → `brand-design`
 - an assumption to validate → `structured-research`
 

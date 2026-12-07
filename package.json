@@ -1,6 +1,6 @@
 {
   "name": "pocketto-pi",
-  "version": "4.2.2",
+  "version": "4.2.3",
   "description": "Pocket-driven development skills: structured subagent delegation, bug hunting, iterative planning, and code review workflows for Pi.",
   "keywords": [
     "pi-package",
@@ -91,6 +91,8 @@
     "skills/pocket-enterprise/references/**",
     "skills/hotfix/SKILL.md",
     "skills/hotfix/references/**",
+    "skills/hotfix-in-loop/SKILL.md",
+    "skills/hotfix-in-loop/references/**",
     "skills/pocket-closing/SKILL.md",
     "skills/pocket-closing/references/**",
     "skills/pocket-education/SKILL.md",
