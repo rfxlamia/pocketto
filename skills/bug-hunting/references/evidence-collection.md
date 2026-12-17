@@ -107,7 +107,8 @@ No such command, no Phase 3.
 10. **HITL script** as the last resort
 
 **Nondeterministic bugs.** Find the variable (load, data, timing, ordering) and pin it.
-If the reproduction rate stays too low to be usable, record the observed frequency,
+Looping the test inside one command (for example 200 iterations that fail if any
+iteration fails) is a valid way to raise the per-command rate. If the reproduction rate stays too low to be usable, record the observed frequency,
 the conditions, and the limitation, and escalate as inconclusive. Do not fix.
 
 **Production-only bugs.** Add production-safe, tagged logging and capture the next

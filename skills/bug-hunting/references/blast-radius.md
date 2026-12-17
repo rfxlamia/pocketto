@@ -181,7 +181,7 @@ Investigation order: Primary → [suspects by severity]
 **Stop expanding when:**
 - Suspects are in completely unrelated domains
 - Suspects require a different investigation than the primary
-- You have 5+ suspects and none are 🔴 — stop, prioritize, proceed
+- Every search-log angle has an entry, and you have 5+ suspects with none 🔴 — stop, prioritize, proceed
 
 ---
 

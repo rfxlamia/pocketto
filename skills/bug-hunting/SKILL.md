@@ -117,7 +117,7 @@ For each bug in Phase 2:
 2. What **called** this code with the bad value?
 3. Keep tracing **up** until you find the source — not the crash site
 4. Generate **3-5 ranked, falsifiable hypotheses** before testing any: "If X is the cause, changing Y makes it disappear." Show the batch and continue unless the user objects; in a non-interactive run, record the ranked batch in the report.
-5. Test in rank order — one change, one variable per test, using the Phase 1 feedback loop
+5. Test in rank order — one change, one variable per test, using the Phase 1 feedback loop. In a proactive hunt without authorization to edit, run these experiments on a temporary copy outside the repository.
 
 A counterexample is not a root cause. It proves the behavior is wrong, not why.
 
@@ -142,13 +142,13 @@ A counterexample is not a root cause. It proves the behavior is wrong, not why.
 
 ## Proactive Hunt Outcomes
 
-A proactive hunt ends with exactly one of these, stated with its scope (targets, revision, properties, budget):
+A proactive hunt ends with one of these per target, stated with its scope (targets, revision, properties, budget); a report may combine them across targets:
 
 | Outcome | Meaning |
 |---------|---------|
 | **Confirmed findings** | Each finding has replayable evidence and went through Phases 2-4 as far as the user authorized |
 | **No findings within the tested scope and budget** | The probes ran and found nothing; a passing campaign is not proof of correctness |
-| **Inconclusive with blockers** | Name what blocked the hunt (unsuitable target, missing contract, unsafe execution, nondeterminism, exhausted budget) |
+| **Inconclusive with blockers** | Name what blocked the hunt (unsuitable target, missing contract, unsafe execution, nondeterminism, a budget that cut runs short); list unverified suspicions from source inspection here as 🔍 SUSPECTED, never as findings |
 
 Fix phases still need a confirmed root cause and the user's authorization.
 
