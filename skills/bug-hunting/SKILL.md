@@ -20,7 +20,7 @@ Bugs have root causes. Symptoms have patches. Patches create future bugs.
 | **Reactive** | "Fix this bug", "test failing", "production error" | What is the confirmed root cause? |
 | **Proactive** | "Review this code", "find bugs in...", "audit this" | What could go wrong? Where are the weakest points? |
 
-Both modes follow the same 5 phases. Entry point differs; discipline does not.
+Both modes follow the same 5 phases (Phases 2-4 only for a confirmed candidate, see below). Entry point differs; discipline does not.
 
 **Pocket Education guard (reactive mode).** If the memory file in your context (`CLAUDE.md` / `AGENTS.md`) has **no** `## Pocket Education` heading, ignore this paragraph. If it has one, confirm with `npx -y pocketto-pi edu --json --contract 3`; when `data.education` is `true` (or the command errors), ask before Phase 0: "Pocket Education is on here. Do you want to hunt this bug yourself with guidance (→ `pocket-education`), or should I fix it?" Make no fix until the user explicitly chooses. An explicit handover already given in `pocket-education` for this task counts as the answer. Proactive audits that change no code are unaffected; a proactive probe or property test runs only in an isolated temporary location outside the repository, or with the user's authorization, otherwise report the limitation.
 
@@ -53,7 +53,7 @@ Complete each phase before proceeding. No skipping. Phases 0–1 always run. Pha
 4. What are **common bugs** in this domain/language/framework?
 5. **Proactive mode:** pick targets and the invariants they must keep. Take each invariant from an independent contract (spec, documented API, acceptance criteria, established domain rule), never from the implementation under test. Separate the valid input domain from the invalid one.
 
-→ **If expected behavior is unclear: stop and clarify before proceeding.**
+→ **If expected behavior is unclear: stop and clarify before proceeding.** In proactive mode this applies per target: clarify it, or record "no independent contract" as that target's skip reason and continue with the others.
 
 *This phase prevents "fixing" intentional behavior and grounds your investigation.*
 
