@@ -136,7 +136,7 @@ A counterexample is not a root cause. It proves the behavior is wrong, not why.
 2. **Fix one bug at a time** — address the root cause, not the crash site
 3. **Apply defense-in-depth** — validate at multiple layers so the bug cannot recur
 4. **Verify** — test passes, no regressions, issue resolved; replay any counterexample and rerun the relevant property checks
-5. **Clean up** — remove every tagged debug line (`grep -rn "\[DEBUG-"` returns nothing)
+5. **Clean up** — remove every tagged debug line: grep the source and test files you instrumented for the session tag and get no matches. Documentation and literal test fixtures that mention the tag are not debug lines; a repository-wide search is not the gate.
 
 **Priority order:** 🔴 Critical → 🟠 High → 🟡 Medium → 🟢 Low
 

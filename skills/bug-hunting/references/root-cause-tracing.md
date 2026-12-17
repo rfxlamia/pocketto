@@ -116,8 +116,9 @@ async function processToken(token: string) {
 # Capture and filter debug output
 npm test 2>&1 | grep '\[DEBUG-a4f2\]'
 
-# Before declaring the fix done: must return nothing
-grep -rn '\[DEBUG-a4f2\]' src/ test/
+# Before declaring the fix done: scan the files you instrumented, with the tag you used
+# (not documentation or test fixtures); must return nothing
+grep -n '\[DEBUG-a4f2\]' bin/auth.js src/auth.js
 ```
 
 ---

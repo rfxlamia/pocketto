@@ -133,11 +133,15 @@ Give every temporary debug line one tag for the session, for example `[DEBUG-a4f
 console.error('[DEBUG-a4f2] decoded:', JSON.stringify(decoded));
 ```
 
-Cleanup is then mechanical and checkable before the fix is declared done:
+Keep a list of every file you instrument. Cleanup is then mechanical and checkable
+before the fix is declared done: scan exactly those files for the tag you used.
 
 ```bash
-grep -rn "\[DEBUG-a4f2\]" src/ test/   # must return nothing
+# The files instrumented during this hunt, and this session's tag
+grep -n "\[DEBUG-a4f2\]" bin/auth.js src/auth.js test/auth.test.js   # must return nothing
 ```
+
+Do not scan documentation or literal test fixtures; they may mention the tag on purpose.
 
 ## Performance Regressions
 
