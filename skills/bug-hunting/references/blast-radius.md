@@ -6,7 +6,9 @@ Every bug lives in a neighborhood. Fixing one bug while its neighbors survive
 is how you close a ticket and reopen it three times.
 
 **Core rule:** Before tracing any root cause, map the full surface.
-Primary bug + minimum 2 additional suspects. Always.
+Search every angle below and log each search. Report the suspects the evidence
+supports: zero additional suspects is a valid result when the search log covers
+every angle. Never invent a suspect to fill a quota.
 
 ---
 
@@ -35,9 +37,10 @@ Primary Bug:
   Severity: 🔴 Critical / 🟠 High / 🟡 Medium / 🟢 Low
 ```
 
-### Step 2: Search for Suspects (minimum 2)
+### Step 2: Search for Suspects
 
-Ask these questions to find suspects:
+Ask these questions to find suspects. Run a real search for each angle (grep,
+call-graph read, property reuse) and write it in the search log, hit or miss:
 
 **Same pattern, different location:**
 - What other functions have the same structure as the broken one?
@@ -55,6 +58,10 @@ Ask these questions to find suspects:
 **Adjacent components:**
 - What is called before this code? Could they fail the same way?
 - What calls this code? Do they have similar null-checks missing?
+
+**Same violated invariant (property-based evidence):**
+- Which other paths must keep the invariant the counterexample broke?
+- Can the same property, with its generator, run against them within budget?
 
 ### Step 3: Classify Each Suspect
 
@@ -130,19 +137,19 @@ Before proceeding to Phase 3:
 Primary Bug:
   [description, file:line, severity, evidence class]
 
-Suspect 1:
+Search log:
+  Same pattern:        [search run] → [hits / none]
+  Same assumption:     [search run] → [hits / none]
+  Same data flow:      [search run] → [hits / none]
+  Adjacent components: [search run] → [hits / none]
+  Same invariant:      [property reuse or search] → [hits / none / not applicable]
+
+Suspect N (one block per evidence-backed suspect; none is a valid result):
   Location: [file:line]
   Pattern: [why similar]
+  Search: [which search-log entry found it]
   Severity: [🔴/🟠/🟡/🟢]
   Evidence: [✅/🔍/💭]
-
-Suspect 2:
-  Location: [file:line]
-  Pattern: [why similar]
-  Severity: [🔴/🟠/🟡/🟢]
-  Evidence: [✅/🔍/💭]
-
-[additional suspects if found]
 
 Investigation order: Primary → [suspects by severity]
 ```
@@ -174,7 +181,7 @@ Investigation order: Primary → [suspects by severity]
 **Stop expanding when:**
 - Suspects are in completely unrelated domains
 - Suspects require a different investigation than the primary
-- You have 5+ suspects and none are 🔴 — stop, prioritize, proceed
+- Every search-log angle has an entry, and you have 5+ suspects with none 🔴 — stop, prioritize, proceed
 
 ---
 

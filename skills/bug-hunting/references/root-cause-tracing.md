@@ -6,7 +6,7 @@
 - [When You Can't Trace Manually: Add Instrumentation](#when-you-cant-trace-manually)
 - [Example: Full 5-Level Trace](#example-full-5-level-trace)
 - [Hypothesis Testing](#hypothesis-testing)
-- [Architecture Problem Signal](#architecture-problem-signal)
+- [Hypothesis Budget](#hypothesis-budget)
 - [Root Cause vs Proximate Cause](#root-cause-vs-proximate-cause)
 
 ## Overview
@@ -95,7 +95,7 @@ When the call chain is too deep or implicit, add logging before the crash:
 // Before the problematic operation
 async function processToken(token: string) {
   const stack = new Error().stack;
-  console.error('DEBUG token processing:', {
+  console.error('[DEBUG-a4f2] token processing:', {
     token: token ? `${token.substring(0, 20)}...` : 'EMPTY',
     hasAuthHeader: !!req.headers.authorization,
     jwtSecretSet: !!process.env.JWT_SECRET,
@@ -110,10 +110,15 @@ async function processToken(token: string) {
 - Use `console.error()` in tests (not logger — may be suppressed)
 - Log before the dangerous operation, not after it fails
 - Capture: the bad value, where it came from, stack trace, relevant state
+- Tag every line with the session tag so cleanup is one grep
 
 ```bash
 # Capture and filter debug output
-npm test 2>&1 | grep 'DEBUG'
+npm test 2>&1 | grep '\[DEBUG-a4f2\]'
+
+# Before declaring the fix done: scan the files you instrumented, with the tag you used
+# (not documentation or test fixtures); must return nothing
+grep -n '\[DEBUG-a4f2\]' bin/auth.js src/auth.js
 ```
 
 ---
@@ -139,30 +144,41 @@ npm test 2>&1 | grep 'DEBUG'
 
 ## Hypothesis Testing
 
-When the trace is unclear, form and test hypotheses systematically:
+Do not anchor on the first plausible idea. Before testing anything:
 
-1. **State the hypothesis explicitly:** "I think decoded is null because jwt.verify returns null on wrong secret (not throws)"
-2. **Design minimal test:** `jwt.verify('test-token', 'wrong-secret')` — what happens?
-3. **Observe result** — CONFIRMED or refuted
-4. **If refuted:** Form a new hypothesis. Do not add fixes while testing hypotheses.
-5. **If confirmed:** You have CONFIRMED evidence. Document it. Proceed to fix.
+1. **Generate 3-5 ranked, falsifiable hypotheses.** Each one states its own test:
+   "If X is the cause, changing Y makes it disappear."
+   Example: "If `jwt.verify` returns null on a wrong secret instead of throwing,
+   calling it with a wrong secret in isolation returns null."
+2. **Rank them** by evidence strength and test cost, cheapest decisive test first.
+3. **Show the batch and continue unless the user objects.** In a non-interactive
+   run (subagent, unattended audit), record the ranked batch in the report instead.
+4. **Test in rank order** with the Phase 1 feedback loop: one change, one variable per test.
+   Do not add fixes while testing hypotheses.
+5. **Confirmed** → you have CONFIRMED evidence. Document it. Proceed to fix.
+   **Refuted** → record what the test showed and move to the next hypothesis.
 
-**One hypothesis at a time. One test at a time. One variable at a time.**
+A counterexample from a property or fuzz run is a behavioral violation, not a
+root cause. It still needs a confirmed hypothesis.
 
 ---
 
-## Architecture Problem Signal
+## Hypothesis Budget
 
-If 3+ hypotheses have been tested and refuted, you likely have an architectural problem.
+The budget is two batches:
 
-Signs:
-- Each fix reveals a new problem in a different place
-- The "correct" fix requires massive refactoring
-- Fixing one thing breaks something seemingly unrelated
+1. Every hypothesis in the first batch is refuted → return to Phase 1, collect new
+   evidence (wider instrumentation, a smaller reproduction, bisection), then form a
+   second batch of 3-5.
+2. Every hypothesis in the second batch is refuted → **stop and report inconclusive**:
+   the feedback loop, the evidence, both refuted batches, and what would unblock the
+   investigation. Discuss with the user before any fix.
 
-**Stop. Do not form Hypothesis #4.**
-Question the architecture: is the fundamental design flawed?
-Discuss with your team before attempting more fixes.
+Refuted hypotheses alone do not establish an architectural defect. Treat the design
+as the suspect only with evidence of its own, for example:
+- Each fix attempt reveals a new problem in a different place
+- The correct fix requires changing a shared assumption many components rely on
+- Fixing one thing breaks something seemingly unrelated, and the trace shows why
 
 ---
 
