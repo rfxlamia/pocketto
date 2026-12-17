@@ -22,7 +22,7 @@ Bugs have root causes. Symptoms have patches. Patches create future bugs.
 
 Both modes follow the same 5 phases. Entry point differs; discipline does not.
 
-**Pocket Education guard (reactive mode).** If the memory file in your context (`CLAUDE.md` / `AGENTS.md`) has **no** `## Pocket Education` heading, ignore this paragraph. If it has one, confirm with `npx -y pocketto-pi edu --json --contract 3`; when `data.education` is `true` (or the command errors), ask before Phase 0: "Pocket Education is on here. Do you want to hunt this bug yourself with guidance (→ `pocket-education`), or should I fix it?" Make no fix until the user explicitly chooses. An explicit handover already given in `pocket-education` for this task counts as the answer. Proactive audits that change no code are unaffected.
+**Pocket Education guard (reactive mode).** If the memory file in your context (`CLAUDE.md` / `AGENTS.md`) has **no** `## Pocket Education` heading, ignore this paragraph. If it has one, confirm with `npx -y pocketto-pi edu --json --contract 3`; when `data.education` is `true` (or the command errors), ask before Phase 0: "Pocket Education is on here. Do you want to hunt this bug yourself with guidance (→ `pocket-education`), or should I fix it?" Make no fix until the user explicitly chooses. An explicit handover already given in `pocket-education` for this task counts as the answer. Proactive audits that change no code are unaffected; a proactive probe or property test runs only in an isolated temporary location outside the repository, or with the user's authorization, otherwise report the limitation.
 
 ## The Three Iron Laws
 
@@ -40,7 +40,7 @@ If the fix is at the crash site → trace back further. The source is upstream.
 
 ## The Five Phases
 
-Complete each phase before proceeding. No skipping.
+Complete each phase before proceeding. No skipping. Phases 0–1 always run. Phases 2-4 run only for a confirmed candidate: a reproduced reactive bug, or an observed violation in a proactive hunt. A proactive hunt that confirms nothing goes straight to [Proactive Hunt Outcomes](#proactive-hunt-outcomes); never invent a primary bug to fill the phases.
 
 ### Phase 0: Reconnaissance
 
@@ -51,6 +51,7 @@ Complete each phase before proceeding. No skipping.
    - Logic error, race condition, data corruption, integration failure, performance, security
 3. What **components** are involved?
 4. What are **common bugs** in this domain/language/framework?
+5. **Proactive mode:** pick targets and the invariants they must keep. Take each invariant from an independent contract (spec, documented API, acceptance criteria, established domain rule), never from the implementation under test. Separate the valid input domain from the invalid one.
 
 → **If expected behavior is unclear: stop and clarify before proceeding.**
 
@@ -60,12 +61,21 @@ Complete each phase before proceeding. No skipping.
 
 **Collect evidence. Do not interpret yet.**
 
-1. Read ALL error messages and stack traces — every line, every file path
-2. Reproduce consistently — if you cannot reproduce it, you cannot fix it
-3. Check recent changes — git diff, recent commits, new dependencies
-4. Add diagnostic instrumentation at component boundaries
+→ **Read `references/evidence-collection.md` for the feedback-loop, minimisation, and instrumentation techniques**
 
-   → **Read `references/evidence-collection.md` for multi-component instrumentation patterns**
+1. Read ALL error messages and stack traces — every line, every file path
+2. **Build a feedback loop (reactive).** Phase 1 is complete only when you can name one command you have already run, with its invocation and redacted output shown, that is:
+   - [ ] **red-capable** — drives the real bug code path and asserts the reported symptom
+   - [ ] **deterministic** — or, for a flaky bug, fails at a pinned, high reproduction rate
+   - [ ] **fast** — seconds, not minutes
+   - [ ] **agent-runnable** — a human runs it only through a structured HITL script
+
+   No such command, no Phase 3. If the bug stays nondeterministic below a usable rate, record the observed frequency and conditions and escalate as inconclusive; do not fix.
+3. **Minimise** the reproduction until every remaining element is load-bearing
+4. Check recent changes — git diff, recent commits, new dependencies
+5. Add diagnostic instrumentation at component boundaries; tag every debug line (`[DEBUG-a4f2]`) so cleanup is one grep. Performance regressions use a baseline measurement and bisection instead of logs.
+
+**Proactive mode:** discovery starts without a known error. The Phase 1 gate is a contract-grounded property with a runnable, bounded probe, or a recorded skip reason for each target. When a target suits generated inputs, read `references/property-based-testing.md` before writing the probe. A counterexample enters Phase 2 only after its property and harness are validated and it replays.
 
 **Classify every piece of evidence:**
 - ✅ **CONFIRMED** — reproducible, directly observed
@@ -81,10 +91,13 @@ Complete each phase before proceeding. No skipping.
 → **Read `references/blast-radius.md` before this phase**
 
 1. Document the **primary bug** with its evidence classification
-2. Identify **minimum 2 additional suspects** in the same area:
+2. **Search for sibling suspects** from every angle, and keep a search log:
    - Other functions with the same pattern
    - Related code paths that could fail the same way
    - Adjacent components that share the broken assumption
+   - Related paths that share the violated invariant (reuse the property where it applies)
+
+   Each suspect needs evidence from the search. Zero additional suspects is a valid result when the search log shows the angles were covered; never invent a suspect to fill a quota.
 3. Classify each suspect by severity:
    - 🔴 **Critical** — data loss, security breach, crash in production
    - 🟠 **High** — wrong output, significant user impact
@@ -103,12 +116,15 @@ For each bug in Phase 2:
 1. Where does the bad value **originate**?
 2. What **called** this code with the bad value?
 3. Keep tracing **up** until you find the source — not the crash site
-4. Form **one hypothesis**: "Root cause is X because [confirmed evidence Y]"
-5. Test minimally — one change, one variable
+4. Generate **3-5 ranked, falsifiable hypotheses** before testing any: "If X is the cause, changing Y makes it disappear." Show the batch and continue unless the user objects; in a non-interactive run, record the ranked batch in the report.
+5. Test in rank order — one change, one variable per test, using the Phase 1 feedback loop
+
+A counterexample is not a root cause. It proves the behavior is wrong, not why.
 
 **Gates:**
-- Hypothesis not confirmed? → Form new hypothesis. Return to Phase 1.
-- 3+ hypotheses failed? → **Architectural problem. Stop and discuss before fix #4.**
+- A hypothesis is confirmed → state "Root cause is X because [confirmed evidence Y]" and proceed.
+- Every hypothesis in the batch is refuted → return to Phase 1 for new evidence, then form a second batch.
+- Two batches are refuted → **stop and report inconclusive** with the evidence and refuted hypotheses. An architectural cause is one possible conclusion and needs its own evidence; refuted hypotheses alone do not prove it.
 
 ### Phase 4: Resolution
 
@@ -116,12 +132,25 @@ For each bug in Phase 2:
 
 → **Read `references/defense-in-depth.md` for layered validation patterns**
 
-1. **Create failing test first** — before writing the fix (write a minimal failing test that reproduces the bug; use TDD: test must fail for the right reason before any code is written)
+1. **Create failing test first** — before writing the fix (write a minimal failing test that reproduces the bug; use TDD: test must fail for the right reason before any code is written). If the only available seam is too shallow to reproduce the real pattern, record "no correct seam" as a finding instead of writing a false-confidence test.
 2. **Fix one bug at a time** — address the root cause, not the crash site
 3. **Apply defense-in-depth** — validate at multiple layers so the bug cannot recur
-4. **Verify** — test passes, no regressions, issue resolved
+4. **Verify** — test passes, no regressions, issue resolved; replay any counterexample and rerun the relevant property checks
+5. **Clean up** — remove every tagged debug line (`grep -rn "\[DEBUG-"` returns nothing)
 
 **Priority order:** 🔴 Critical → 🟠 High → 🟡 Medium → 🟢 Low
+
+## Proactive Hunt Outcomes
+
+A proactive hunt ends with exactly one of these, stated with its scope (targets, revision, properties, budget):
+
+| Outcome | Meaning |
+|---------|---------|
+| **Confirmed findings** | Each finding has replayable evidence and went through Phases 2-4 as far as the user authorized |
+| **No findings within the tested scope and budget** | The probes ran and found nothing; a passing campaign is not proof of correctness |
+| **Inconclusive with blockers** | Name what blocked the hunt (unsuitable target, missing contract, unsafe execution, nondeterminism, exhausted budget) |
+
+Fix phases still need a confirmed root cause and the user's authorization.
 
 ## Evidence Language Rules
 
@@ -141,24 +170,25 @@ For each bug in Phase 2:
 - "The fix is minimal/one-line, it can't hurt anything"
 - "Expert/senior/manager already confirmed the root cause" → verify it yourself
 - "I don't fully understand but this should work"
-- Each fix reveals a new problem in a different place → architectural problem
+- Each fix reveals a new problem in a different place → stop fixing; gather evidence about the shared design before the next attempt
 
 ## Quick Reference
 
 | Phase | Purpose | Gate to proceed |
 |-------|---------|-----------------|
-| **0. Reconnaissance** | What should it do? What type of bug? | Expected behavior is clear |
-| **1. Evidence Hunt** | Collect, classify, reproduce | Can reproduce consistently |
-| **2. Blast Radius** | Primary + 2 suspects + severity | All suspects mapped |
-| **3. Root Cause Trace** | Trace backward to origin | Root cause CONFIRMED, not "probably" |
-| **4. Resolution** | Test, fix source, add layers | All 🔴 Critical resolved, tests pass |
+| **0. Reconnaissance** | What should it do? What type of bug? | Expected behavior (or contract invariant) is clear |
+| **1. Evidence Hunt** | Feedback loop, minimise, classify | Red-capable command already run (reactive); probe run or skip reason recorded (proactive) |
+| **2. Blast Radius** | Primary + evidence-backed suspects + severity | Search log covers every angle |
+| **3. Root Cause Trace** | Ranked hypothesis batch, trace to origin | Root cause CONFIRMED, or inconclusive after two batches |
+| **4. Resolution** | Test, fix source, add layers, clean up | All 🔴 Critical resolved, tests pass, no tagged debug lines |
 
 ## Supporting Techniques
 
-- **`references/evidence-collection.md`** — Multi-component diagnostic instrumentation
+- **`references/evidence-collection.md`** — Feedback loops, minimisation, tagged instrumentation, performance branch
 - **`references/blast-radius.md`** — Surface mapping: finding adjacent bugs before fixing one
-- **`references/root-cause-tracing.md`** — Backward tracing through call chains
+- **`references/root-cause-tracing.md`** — Backward tracing and ranked hypothesis batches
 - **`references/defense-in-depth.md`** — Layered validation to make bugs structurally impossible
+- **`references/property-based-testing.md`** — Load only when a target suits generated inputs (contract invariants, shrinking, replay, budgets)
 
 **Related skills:**
 - **TDD skill** (any environment) — For failing test creation (Phase 4, Step 1)
